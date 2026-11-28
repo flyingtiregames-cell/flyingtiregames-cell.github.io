@@ -109,6 +109,24 @@
   .keypad button { font-size: 26px; padding: 14px 0; background: #fff; }
   .keypad button.go { background: #3ecf6e; }
   .keypad.locked button { opacity: 0.35; }
+  .barGlassWrap { display: flex; flex-direction: column; align-items: center; margin: 4px auto 10px; }
+  .barToppings { font-size: 30px; min-height: 38px; letter-spacing: 2px; }
+  .barGlass { width: 92px; height: 140px; border: 4px solid rgba(255,255,255,0.85); border-top: none; border-radius: 0 0 14px 14px;
+              display: flex; flex-direction: column-reverse; overflow: hidden; padding: 3px; box-sizing: border-box; }
+  .barGlass div { width: 100%; height: 30%; border-radius: 4px; margin-top: 2px; transition: height 0.15s; }
+  .barPad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 360px; margin: 0 auto; }
+  .barPad button { background: #fff; color: #1b1530; font-size: 12px; padding: 8px 2px; height: 78px; width: 100%; line-height: 1.15; }
+  .barPad button .dot { display: block; width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 4px; border: 2px solid rgba(0,0,0,0.15); }
+  .barPad button .emo { display: block; font-size: 26px; margin-bottom: 2px; }
+  .barPad.frozen button { opacity: 0.35; }
+  .fbZone { position: relative; height: 46vh; max-height: 380px; margin: 8px auto; width: 100%; max-width: 340px;
+            background: linear-gradient(#2b1c4a, #3d2a63); border-radius: 16px; overflow: hidden; }
+  .fbTarget { position: absolute; left: 50%; top: 78%; width: 110px; height: 110px; margin: -55px 0 0 -55px;
+              border: 4px dashed rgba(255,215,0,0.8); border-radius: 50%; }
+  .fbBall { position: absolute; left: 50%; top: 8%; transform: translate(-50%, -50%); line-height: 1; display: none; }
+  .fbStrikes { font-size: 26px; text-align: center; min-height: 32px; }
+  .swingBtn { width: 100%; max-width: 340px; display: block; margin: 8px auto; font-size: 34px; font-weight: 800; padding: 22px 0;
+              background: #ffd23f; color: #1b1530; touch-action: manipulation; }
   .thrustBtn { width: 230px; height: 230px; border-radius: 50%; margin: 20px auto; display: block; font-size: 30px; font-weight: 800;
                background: radial-gradient(circle at 50% 35%, #ffb347, #e8590c); color: #fff; touch-action: none; user-select: none;
                -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 8px 0 #9c3a06; }
@@ -234,6 +252,23 @@
   <div class="msg" id="hatchTitle"></div>
   <div class="seconds" id="hatchSeconds"></div>
   <div class="hatches" id="hatchButtons"></div>
+</div>
+
+<div id="barScreen" class="screen">
+  <div class="msg" id="barTitle"></div>
+  <div class="seconds" id="barSeconds"></div>
+  <div class="barGlassWrap"><div class="barToppings" id="barToppings"></div><div class="barGlass" id="barGlass"></div></div>
+  <div class="hint" id="barFrozen"></div>
+  <div class="barPad" id="barPad"></div>
+  <button id="barServe" style="display:none">🍹 Serve!</button>
+</div>
+
+<div id="fastballScreen" class="screen">
+  <div class="msg" id="fbTitle">⚾ You're up!</div>
+  <div class="fbStrikes" id="fbStrikes"></div>
+  <div class="fbZone"><div class="fbTarget"></div><div class="fbBall" id="fbBall">⚾</div></div>
+  <div class="hint" id="fbHint">Swing when the ball hits the circle!</div>
+  <button class="swingBtn" id="swingBtn">SWING!</button>
 </div>
 
 <div id="landerScreen" class="screen">
@@ -1127,6 +1162,182 @@
     show("hatchScreen");
   }
 
+  // ----- Mini-game: Titan's Watering Hole -----
+  let barTimer = null, barFreezeTimer = null;
+  function stopBarTimer() {
+    if (barTimer) { clearInterval(barTimer); barTimer = null; }
+    if (barFreezeTimer) { clearTimeout(barFreezeTimer); barFreezeTimer = null; }
+  }
+
+  function startBar(msg) {
+    stopTimer(); stopMeterAnimation(); stopSafeBaseTimer(); stopOrbTimer(); stopJarTimer(); stopTireTimer(); stopChefTimer(); stopOnTimeTimer(); stopAlienTimer(); stopPaintTimer(); stopRomanTimer(); stopHatchTimer(); stopLinguistTimer(); stopFlashTimer(); stopPuzzleTimer(); stopLanderTimer(); stopOddTimer(); stopFastball(); stopBarTimer();
+    const drinks = msg.drinks || [];
+    const byId = {};
+    (msg.ingredients || []).forEach(i => byId[i.id] = i);
+    const freezeMs = (msg.freeze || 1.5) * 1000;
+    const startedAt = Date.now();
+    let drink = 0, step = 0, wrongs = 0, frozen = false, finished = false;
+
+    const title = document.getElementById("barTitle");
+    const glass = document.getElementById("barGlass");
+    const tops = document.getElementById("barToppings");
+    const frozenMsg = document.getElementById("barFrozen");
+    const pad = document.getElementById("barPad");
+    const serve = document.getElementById("barServe");
+    serve.style.display = "none";
+    frozenMsg.textContent = "";
+    pad.className = "barPad";
+
+    const resetGlass = () => { glass.innerHTML = ""; tops.textContent = ""; };
+    const showTitle = () => {
+      title.innerHTML = drink < drinks.length
+        ? "Drink " + (drink + 1) + " of " + drinks.length + ": <b>" + drinks[drink].name + "</b><br><small>Check the menu on the big screen</small>"
+        : "All " + drinks.length + " made! Hit Serve!";
+    };
+    resetGlass();
+    showTitle();
+
+    pad.innerHTML = "";
+    (msg.ingredients || []).forEach(ing => {
+      const b = document.createElement("button");
+      b.innerHTML = (ing.color ? '<span class="dot" style="background:' + ing.color + '"></span>' : '<span class="emo">' + ing.emoji + '</span>') + ing.name;
+      b.onclick = () => {
+        if (frozen || finished || drink >= drinks.length) return;
+        if (ing.id === drinks[drink].steps[step]) {
+          if (ing.color) {
+            const layer = document.createElement("div");
+            layer.style.background = ing.color;
+            glass.appendChild(layer);
+          } else {
+            tops.textContent += ing.emoji;
+          }
+          step++;
+          if (step === drinks[drink].steps.length) {
+            drink++; step = 0;
+            send({ type: "bar", done: drink, wrongs: wrongs });
+            if (navigator.vibrate) navigator.vibrate(40);
+            setTimeout(() => { if (!finished) resetGlass(); }, 350);
+            showTitle();
+            if (drink === drinks.length) serve.style.display = "block";
+          }
+        } else {
+          wrongs++;
+          frozen = true;
+          pad.className = "barPad frozen";
+          frozenMsg.textContent = "Wrong ingredient! Frozen…";
+          if (navigator.vibrate) navigator.vibrate(200);
+          barFreezeTimer = setTimeout(() => {
+            frozen = false;
+            pad.className = "barPad";
+            frozenMsg.textContent = "";
+          }, freezeMs);
+        }
+      };
+      pad.appendChild(b);
+    });
+
+    serve.onclick = () => {
+      if (finished || drink < drinks.length) return;
+      finished = true;
+      const ms = Date.now() - startedAt;
+      stopBarTimer();
+      send({ type: "bar", served: true, ms: ms, wrongs: wrongs, done: drinks.length });
+      waitScreen("🍹 Order up! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
+    };
+
+    const seconds = msg.seconds || 45;
+    const endAt = startedAt + seconds * 1000;
+    const label = document.getElementById("barSeconds");
+    label.textContent = seconds;
+    barTimer = setInterval(() => {
+      const left = Math.max(0, endAt - Date.now());
+      label.textContent = Math.ceil(left / 1000);
+      if (left <= 0) {
+        stopBarTimer();
+        if (!finished) { finished = true; waitScreen("Last call!<br>The bar is closed."); }
+      }
+    }, 200);
+    show("barScreen");
+  }
+
+  // ----- Mini-game: Titan Fastball -----
+  // The pitch is timed right here on the phone, so Wi-Fi lag never ruins a swing.
+  let fbFrame = null, fbWindup = null, fbMissTimer = null;
+  let fbPitchNo = 0, fbArrive = 0, fbSwung = true;
+  function stopFastball() {
+    if (fbFrame) { cancelAnimationFrame(fbFrame); fbFrame = null; }
+    if (fbWindup) { clearTimeout(fbWindup); fbWindup = null; }
+    if (fbMissTimer) { clearTimeout(fbMissTimer); fbMissTimer = null; }
+    fbSwung = true;
+  }
+
+  function fastballPitch(msg) {
+    stopTimer(); stopMeterAnimation(); stopSafeBaseTimer(); stopOrbTimer(); stopJarTimer(); stopTireTimer(); stopChefTimer(); stopOnTimeTimer(); stopAlienTimer(); stopPaintTimer(); stopRomanTimer(); stopHatchTimer(); stopLinguistTimer(); stopFlashTimer(); stopPuzzleTimer(); stopLanderTimer(); stopOddTimer(); stopFastball();
+    fbPitchNo = msg.pitch;
+    fbSwung = false;
+    const ball = document.getElementById("fbBall");
+    const hint = document.getElementById("fbHint");
+    const max = msg.max || 3;
+    document.getElementById("fbStrikes").textContent =
+      "Strikes: " + "🔴".repeat(msg.strikes || 0) + "⚪".repeat(max - (msg.strikes || 0));
+    document.getElementById("fbTitle").textContent = "⚾ You're up!";
+    ball.style.display = "none";
+    hint.textContent = "Pitcher is winding up…";
+    show("fastballScreen");
+
+    const travel = msg.travel || 800;
+    const windup = 700 + Math.random() * 900;
+    fbWindup = setTimeout(() => {
+      hint.textContent = "Swing when the ball hits the circle!";
+      const start = performance.now();
+      fbArrive = start + travel;
+      ball.style.display = "block";
+      const step = (now) => {
+        const t = (now - start) / travel;                  // 1 = in the circle
+        const y = 8 + 70 * Math.min(t, 1.25);
+        ball.style.top = y + "%";
+        ball.style.fontSize = (14 + 76 * Math.min(t, 1.25)) + "px";
+        if (t < 1.4 && !fbSwung) fbFrame = requestAnimationFrame(step);
+        else if (!fbSwung) ball.style.display = "none";
+      };
+      fbFrame = requestAnimationFrame(step);
+      // Never swung: a strike
+      fbMissTimer = setTimeout(() => {
+        if (fbSwung) return;
+        fbSwung = true;
+        send({ type: "swing", pitch: fbPitchNo, err: null });
+        hint.textContent = "Didn't swing!";
+      }, travel + 450);
+    }, windup);
+  }
+
+  document.getElementById("swingBtn").addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (fbSwung) return;
+    fbSwung = true;
+    const err = fbArrive ? performance.now() - fbArrive : -9999;   // swung during the windup = way early
+    if (fbFrame) { cancelAnimationFrame(fbFrame); fbFrame = null; }
+    if (fbMissTimer) { clearTimeout(fbMissTimer); fbMissTimer = null; }
+    if (fbWindup) { clearTimeout(fbWindup); fbWindup = null; }
+    send({ type: "swing", pitch: fbPitchNo, err: Math.round(err) });
+    document.getElementById("fbHint").textContent = "Swing!";
+    if (navigator.vibrate) navigator.vibrate(30);
+  });
+
+  function fastballResult(msg) {
+    stopFastball();
+    fbArrive = 0;
+    if (!msg.strike) {
+      if (navigator.vibrate) navigator.vibrate(msg.homer ? [60, 40, 60, 40, 200] : 80);
+      waitScreen((msg.homer ? "💥 HOME RUN!<br>" : "⚾ Nice hit!<br>") + msg.feet + " feet<br>Watch the big screen.");
+    } else if (msg.out) {
+      waitScreen("Strike " + msg.strikes + "!<br>You're out ⚾");
+    } else {
+      document.getElementById("fbHint").textContent = "Strike " + msg.strikes + "! Next pitch coming…";
+      document.getElementById("fbBall").style.display = "none";
+    }
+  }
+
   // ----- Mini-game: Titan Lander -----
   let landerTimer = null;
   let landerOn = false;
@@ -1842,6 +2053,8 @@
         puzzleOver = true;
         stopLanderTimer();
         stopOddTimer();
+        stopFastball();
+        stopBarTimer();
         waitScreen(msg.text || "Watch the big screen.");
       }
       if (msg.type === "minigame" && msg.game === "meter") startMeter(msg);
@@ -1863,6 +2076,9 @@
       if (msg.type === "minigame" && msg.game === "oddalien") startOdd(msg);
       if (msg.type === "oddround") oddNewRound(msg);
       if (msg.type === "odd") oddResult(msg);
+      if (msg.type === "fbpitch") fastballPitch(msg);
+      if (msg.type === "fbresult") fastballResult(msg);
+      if (msg.type === "minigame" && msg.game === "bar") startBar(msg);
       if (msg.type === "minigame" && msg.game === "chefee") startChefee(msg);
       if (msg.type === "minigame" && msg.game === "ontime") startOnTime(msg);
       if (msg.type === "minigame" && msg.game === "aliens") startCountAliens(msg);
