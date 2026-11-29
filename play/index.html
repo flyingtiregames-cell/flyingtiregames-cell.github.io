@@ -109,6 +109,13 @@
   .keypad button { font-size: 26px; padding: 14px 0; background: #fff; }
   .keypad button.go { background: #3ecf6e; }
   .keypad.locked button { opacity: 0.35; }
+  .rpSentence { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 4px; }
+  .rpSentence button { background: rgba(255,255,255,0.1); color: #fff; font-size: 22px; padding: 10px 12px; width: auto;
+                       border-radius: 10px; margin: 0; }
+  .rpSentence button.bad { background: #ff6b6b; }
+  .rpSentence button.fixed { background: #3ccf6e; }
+  .rpSentence.frozen button { opacity: 0.35; }
+  .rpProgress { font-size: 22px; text-align: center; letter-spacing: 6px; }
   .barGlassWrap { display: flex; flex-direction: column; align-items: center; margin: 4px auto 10px; }
   .barToppings { font-size: 30px; min-height: 38px; letter-spacing: 2px; }
   .barGlass { width: 92px; height: 140px; border: 4px solid rgba(255,255,255,0.85); border-top: none; border-radius: 0 0 14px 14px;
@@ -252,6 +259,14 @@
   <div class="msg" id="hatchTitle"></div>
   <div class="seconds" id="hatchSeconds"></div>
   <div class="hatches" id="hatchButtons"></div>
+</div>
+
+<div id="redPenScreen" class="screen">
+  <div class="msg" id="rpTitle">🖍️ Tap the mistake!</div>
+  <div class="seconds" id="rpSeconds"></div>
+  <div class="rpProgress" id="rpProgress"></div>
+  <div class="rpSentence" id="rpSentence"></div>
+  <div class="hint" id="rpHint">One word in this sentence is wrong. Tap it!</div>
 </div>
 
 <div id="barScreen" class="screen">
@@ -1162,6 +1177,90 @@
     show("hatchScreen");
   }
 
+  // ----- Mini-game: Herb's Red Pen -----
+  let redPenTimer = null, redPenFreezeTimer = null;
+  function stopRedPenTimer() {
+    if (redPenTimer) { clearInterval(redPenTimer); redPenTimer = null; }
+    if (redPenFreezeTimer) { clearTimeout(redPenFreezeTimer); redPenFreezeTimer = null; }
+  }
+
+  function startRedPen(msg) {
+    stopTimer(); stopMeterAnimation(); stopSafeBaseTimer(); stopOrbTimer(); stopJarTimer(); stopTireTimer(); stopChefTimer(); stopOnTimeTimer(); stopAlienTimer(); stopPaintTimer(); stopRomanTimer(); stopHatchTimer(); stopLinguistTimer(); stopFlashTimer(); stopPuzzleTimer(); stopLanderTimer(); stopOddTimer(); stopFastball(); stopBarTimer(); stopRedPenTimer();
+    const sentences = msg.sentences || [];
+    const freezeMs = (msg.freeze || 2) * 1000;
+    const startedAt = Date.now();
+    let index = 0, wrongs = 0, frozen = false, finished = false;
+    const box = document.getElementById("rpSentence");
+    const hint = document.getElementById("rpHint");
+    const progress = document.getElementById("rpProgress");
+    const marked = /\*([^|*]+)\|([^*]+)\*/;
+
+    function showSentence() {
+      progress.textContent = sentences.map((_, i) => i < index ? "✅" : (i === index ? "✏️" : "⬜")).join("");
+      hint.textContent = "One word in this sentence is wrong. Tap it!";
+      box.className = "rpSentence";
+      box.innerHTML = "";
+      sentences[index].split(" ").forEach(token => {
+        const m = token.match(marked);
+        const b = document.createElement("button");
+        b.textContent = m ? token.replace(marked, m[1]) : token;
+        b.onclick = () => {
+          if (frozen || finished) return;
+          if (m) {
+            b.textContent = token.replace(marked, m[2]);
+            b.className = "fixed";
+            frozen = true;                          // a short pause so they see the fix
+            index++;
+            if (navigator.vibrate) navigator.vibrate(40);
+            const done = index;
+            setTimeout(() => {
+              frozen = false;
+              if (done >= sentences.length) {
+                finished = true;
+                const ms = Date.now() - startedAt;
+                stopRedPenTimer();
+                send({ type: "redpen", done: done, wrongs: wrongs, ms: ms });
+                waitScreen("🖍️ All fixed! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
+              } else {
+                send({ type: "redpen", done: done, wrongs: wrongs });
+                showSentence();
+              }
+            }, 450);
+          } else {
+            wrongs++;
+            frozen = true;
+            b.className = "bad";
+            box.className = "rpSentence frozen";
+            hint.textContent = "Nope! Frozen for " + (freezeMs / 1000) + " seconds…";
+            if (navigator.vibrate) navigator.vibrate(200);
+            redPenFreezeTimer = setTimeout(() => {
+              frozen = false;
+              b.className = "";
+              box.className = "rpSentence";
+              hint.textContent = "One word in this sentence is wrong. Tap it!";
+            }, freezeMs);
+          }
+        };
+        box.appendChild(b);
+      });
+    }
+    showSentence();
+
+    const seconds = msg.seconds || 30;
+    const endAt = startedAt + seconds * 1000;
+    const label = document.getElementById("rpSeconds");
+    label.textContent = seconds;
+    redPenTimer = setInterval(() => {
+      const left = Math.max(0, endAt - Date.now());
+      label.textContent = Math.ceil(left / 1000);
+      if (left <= 0) {
+        stopRedPenTimer();
+        if (!finished) { finished = true; waitScreen("Time's up!<br>Pencils down."); }
+      }
+    }, 200);
+    show("redPenScreen");
+  }
+
   // ----- Mini-game: Titan's Watering Hole -----
   let barTimer = null, barFreezeTimer = null;
   function stopBarTimer() {
@@ -2055,6 +2154,7 @@
         stopOddTimer();
         stopFastball();
         stopBarTimer();
+        stopRedPenTimer();
         waitScreen(msg.text || "Watch the big screen.");
       }
       if (msg.type === "minigame" && msg.game === "meter") startMeter(msg);
@@ -2079,6 +2179,7 @@
       if (msg.type === "fbpitch") fastballPitch(msg);
       if (msg.type === "fbresult") fastballResult(msg);
       if (msg.type === "minigame" && msg.game === "bar") startBar(msg);
+      if (msg.type === "minigame" && msg.game === "redpen") startRedPen(msg);
       if (msg.type === "minigame" && msg.game === "chefee") startChefee(msg);
       if (msg.type === "minigame" && msg.game === "ontime") startOnTime(msg);
       if (msg.type === "minigame" && msg.game === "aliens") startCountAliens(msg);
