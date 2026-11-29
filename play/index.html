@@ -180,6 +180,7 @@
 </style>
 </head>
 <body>
+<div id="reconnectBar" style="display:none;position:fixed;top:0;left:0;right:0;z-index:100;background:#ffb020;color:#1b1530;text-align:center;font-weight:800;padding:8px;font-size:15px">Reconnecting…</div>
 
 <div id="join" class="screen on">
   <h1>Join the game</h1>
@@ -1877,7 +1878,9 @@
     const hintEl = document.getElementById("romanHint");
     const answerEl = document.getElementById("romanAnswer");
     const keys = document.getElementById("romanKeys");
-    document.getElementById("romanTeam").textContent = "You're on " + (msg.team || "a team") + "!";
+    document.getElementById("romanTeam").innerHTML =
+      (msg.teamOrb ? '<img src="/play/orbs/' + msg.teamOrb + '.png" alt="" style="width:44px;height:44px;vertical-align:middle;margin-right:8px">' : "") +
+      "You're on " + (msg.team || "a team") + "!";
 
     function showProblem() {
       const p = problems[index % problems.length];
@@ -2121,12 +2124,19 @@
 
       if (msg.type === "welcome") {
         reconnectTries = 0;
+        inRoom = true;
+        setReconnecting(false);
+        saveSession();
+        keepAwake();
         // The character list may already be showing; don't cover it
         if (!document.getElementById("charScreen").classList.contains("on")) {
           waitScreen("You're in!<br>Watch the big screen.");
         }
       }
       if (msg.type === "error") {
+        inRoom = false;
+        forgetSession();
+        setReconnecting(false);
         stopTimer();
         document.getElementById("joinError").textContent = msg.message;
         show("join");
@@ -2212,17 +2222,74 @@
     };
 
     socket.onclose = (event) => {
-      // 4000 = replaced, 4001 = host left, 4004 = room not found: don't retry
-      if ([4000, 4001, 4004].includes(event.code)) return;
-      if (reconnectTries < 5) {
-        reconnectTries++;
-        setTimeout(connect, 2000);
-      } else {
+      // 4000 = replaced (this phone reconnected), 4001 = host left, 4004 = room not found: don't retry
+      if (event.code === 4000) return;
+      if (event.code === 4001 || event.code === 4004) {
+        inRoom = false;
+        forgetSession();
+        setReconnecting(false);
         stopTimer();
-        document.getElementById("joinError").textContent = "Lost connection. Try joining again.";
+        document.getElementById("joinError").textContent =
+          event.code === 4001 ? "The game ended." : "That room isn't open anymore.";
         show("join");
+        return;
       }
+      // Phone locked, Wi-Fi blip, etc.: keep trying as long as we're in a room. Same player ID,
+      // so the TV keeps our name, character, score and tokens.
+      if (!inRoom) return;
+      setReconnecting(true);
+      reconnectTries++;
+      clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(connect, Math.min(1000 * reconnectTries, 5000));
     };
+  }
+
+  // ----- Staying connected when the screen turns off -----
+  let inRoom = false;
+  let reconnectTimer = null;
+  let wakeLock = null;
+
+  function setReconnecting(on) {
+    document.getElementById("reconnectBar").style.display = on ? "block" : "none";
+  }
+  function socketAlive() {
+    return socket && (socket.readyState === 0 || socket.readyState === 1);
+  }
+  function reconnectNow() {
+    if (!inRoom || socketAlive()) return;
+    clearTimeout(reconnectTimer);
+    reconnectTries = 0;
+    setReconnecting(true);
+    connect();
+  }
+  // Keep the screen awake while playing (iPhone iOS 16.4+, Android Chrome)
+  async function keepAwake() {
+    try {
+      if ("wakeLock" in navigator && document.visibilityState === "visible" && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => { wakeLock = null; });
+      }
+    } catch (e) { wakeLock = null; }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { reconnectNow(); if (inRoom) keepAwake(); }
+  });
+  window.addEventListener("pageshow", reconnectNow);
+  window.addEventListener("online", reconnectNow);
+
+  // Remember the room for 3 hours, so a phone that reloads the page rejoins by itself
+  function saveSession() {
+    try { localStorage.setItem("ftg_session", JSON.stringify({ code: myCode, name: myName, at: Date.now() })); } catch (e) {}
+  }
+  function forgetSession() {
+    try { localStorage.removeItem("ftg_session"); } catch (e) {}
+  }
+  function savedSession() {
+    try {
+      const s = JSON.parse(localStorage.getItem("ftg_session") || "null");
+      if (s && s.code && s.name && Date.now() - s.at < 3 * 60 * 60 * 1000) return s;
+    } catch (e) {}
+    return null;
   }
 
   document.getElementById("lockBtn").onclick = lockIn;
@@ -2240,12 +2307,25 @@
       return;
     }
     reconnectTries = 0;
+    inRoom = true;
     connect();
   };
 
   // A link like flyingtiregames.com/play/?code=ABCD fills in the code
   const preset = new URLSearchParams(location.search).get("code");
   if (preset) document.getElementById("code").value = preset.toUpperCase();
+
+  // The phone reloaded the page mid-game (or the browser dropped it): rejoin the same room by itself
+  const resume = savedSession();
+  if (resume && (!preset || preset.toUpperCase() === resume.code)) {
+    myCode = resume.code;
+    myName = resume.name;
+    document.getElementById("code").value = myCode;
+    document.getElementById("name").value = myName;
+    inRoom = true;
+    setReconnecting(true);
+    connect();
+  }
 </script>
 </body>
 </html>
