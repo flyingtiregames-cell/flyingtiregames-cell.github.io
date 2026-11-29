@@ -263,7 +263,7 @@
 </div>
 
 <div id="redPenScreen" class="screen">
-  <div class="msg" id="rpTitle">🖍️ Tap the mistake!</div>
+  <div class="msg" id="rpTitle">📝 Herb's SATs: tap the mistake!</div>
   <div class="seconds" id="rpSeconds"></div>
   <div class="rpProgress" id="rpProgress"></div>
   <div class="rpSentence" id="rpSentence"></div>
@@ -1221,7 +1221,7 @@
                 const ms = Date.now() - startedAt;
                 stopRedPenTimer();
                 send({ type: "redpen", done: done, wrongs: wrongs, ms: ms });
-                waitScreen("🖍️ All fixed! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
+                waitScreen("📝 All fixed! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
               } else {
                 send({ type: "redpen", done: done, wrongs: wrongs });
                 showSentence();
@@ -1382,6 +1382,7 @@
       "Strikes: " + "🔴".repeat(msg.strikes || 0) + "⚪".repeat(max - (msg.strikes || 0));
     document.getElementById("fbTitle").textContent = "⚾ You're up!";
     ball.style.display = "none";
+    ball.style.left = "50%";
     hint.textContent = "Pitcher is winding up…";
     show("fastballScreen");
 
@@ -1392,10 +1393,13 @@
       const start = performance.now();
       fbArrive = start + travel;
       ball.style.display = "block";
+      const curve = msg.kind === "curveball" ? (msg.curve || 1) : 0;
       const step = (now) => {
         const t = (now - start) / travel;                  // 1 = in the circle
         const y = 8 + 70 * Math.min(t, 1.25);
         ball.style.top = y + "%";
+        // A curveball starts off to one side and bends into the circle
+        ball.style.left = (50 + curve * 34 * Math.pow(Math.max(0, 1 - t), 1.5)) + "%";
         ball.style.fontSize = (14 + 76 * Math.min(t, 1.25)) + "px";
         if (t < 1.4 && !fbSwung) fbFrame = requestAnimationFrame(step);
         else if (!fbSwung) ball.style.display = "none";
@@ -1713,6 +1717,30 @@
     show("puzzleScreen");
   }
 
+  // ----- Little sounds (iPhones can't vibrate from a web page, so we beep) -----
+  let audioCtx = null;
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) {}
+  }
+  document.addEventListener("pointerdown", unlockAudio, true);   // sound needs a tap first on iPhone
+  function tone(freq, start, length, type, volume) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.value = freq;
+    const t0 = audioCtx.currentTime + start;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(volume || 0.25, t0 + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + length);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + length + 0.02);
+  }
+  function beepGood() { tone(880, 0, 0.09); tone(1320, 0.08, 0.14); }
+  function beepBad()  { tone(160, 0, 0.3, "sawtooth", 0.18); }
+
   // ----- Mini-game: Flash Counter -----
   let flashTimer = null;
   let flashFreezeTimer = null;
@@ -1759,6 +1787,8 @@
     const scoreEl = document.getElementById("flashScore");
     const pad = document.getElementById("flashPad");
     if (msg.ok) {
+      beepGood();
+      if (navigator.vibrate) navigator.vibrate(40);
       scoreEl.textContent = msg.score + " / " + flashGoal;
       scoreEl.className = "flashScore hit";
       setTimeout(() => { if (!flashFrozen) scoreEl.className = "flashScore"; }, 300);
@@ -1769,6 +1799,7 @@
     scoreEl.className = "flashScore miss";
     const before = scoreEl.textContent;
     scoreEl.textContent = "❄️ Frozen!";
+    beepBad();
     if (navigator.vibrate) navigator.vibrate(200);
     flashFreezeTimer = setTimeout(() => {
       flashFrozen = false;
