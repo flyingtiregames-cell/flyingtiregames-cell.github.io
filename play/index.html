@@ -159,6 +159,8 @@
   .flashScore { font-size: 34px; font-weight: 800; text-align: center; }
   .flashScore.hit { color: #5fe08a; }
   .flashScore.miss { color: #7fd8ff; }
+  #flashScreen.good { animation: flashGood 0.35s ease-out; }
+  @keyframes flashGood { 0% { background: rgba(60, 207, 110, 0.85); } 100% { background: transparent; } }
   #linguistGuess { text-transform: uppercase; font-size: 22px; letter-spacing: 1px; text-align: center; }
   #linguistGuess.wrong { background: #ff6b6b; }
   .paintPicks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -620,7 +622,8 @@
     box.innerHTML = "";
     for (let base = 1; base <= (msg.bases || 8); base++) {
       const b = document.createElement("button");
-      b.textContent = base;
+      // Base picture (play/bases/safe_base.png) with the number under it; just the number if the picture is missing
+      b.innerHTML = '<img src="/play/bases/safe_base.png" alt="" style="width:100%;max-width:90px;display:block;margin:0 auto 2px" onerror="this.remove()">' + base;
       b.onclick = () => {
         if (picked) return;
         picked = true;
@@ -1788,6 +1791,9 @@
     const pad = document.getElementById("flashPad");
     if (msg.ok) {
       beepGood();
+      // iPhones can't vibrate from a web page, so the whole screen flashes green instead
+      const screen = document.getElementById("flashScreen");
+      screen.classList.remove("good"); void screen.offsetWidth; screen.classList.add("good");
       if (navigator.vibrate) navigator.vibrate(40);
       scoreEl.textContent = msg.score + " / " + flashGoal;
       scoreEl.className = "flashScore hit";
