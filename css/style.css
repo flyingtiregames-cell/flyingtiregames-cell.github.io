@@ -183,3 +183,14 @@ figcaption { font-size: .92rem; color: var(--muted); margin-top: 10px; }
 .sv-c.er .sv-n { opacity: .25; text-decoration: line-through; }
 .sv-c.new { box-shadow: inset 0 0 0 3px #fff, 0 0 0 2px var(--ink); }
 .sv-b { position: absolute; top: 2px; left: 4px; font-size: .68rem; font-weight: 800; color: #22303f; }
+
+/* Products */
+.apps + .apps { margin-top: 32px; }
+.product-img { position: relative; width: 100%; max-width: 480px; border-radius: var(--radius); overflow: hidden; background: var(--panel); display: flex; align-items: center; justify-content: center; text-align: center; }
+.product-img.book { aspect-ratio: 8.5 / 11; }
+.product-img.square { aspect-ratio: 1; }
+.product-img span { padding: 16px; color: var(--muted); font-family: "Almarai", sans-serif; font-weight: 800; }
+.product-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.merch-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.merch-grid .product-img { max-width: none; }
+.merch-cta { text-align: center; margin-top: 8px; }
