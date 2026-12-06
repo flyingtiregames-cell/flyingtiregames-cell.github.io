@@ -194,3 +194,12 @@ figcaption { font-size: .92rem; color: var(--muted); margin-top: 10px; }
 .merch-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .merch-grid .product-img { max-width: none; }
 .merch-cta { text-align: center; margin-top: 8px; }
+
+/* Phones: four menu items — logo on top, menu on its own full-width row */
+@media (max-width: 600px) {
+  .site-header { flex-wrap: wrap; justify-content: center; padding-top: 8px; padding-bottom: 8px; row-gap: 6px; }
+  .logo img { width: 48px; height: 48px; }
+  .nav { width: 100%; justify-content: space-between; }
+  .nav a { font-size: .85rem; padding: 7px 6px; }
+}
+@media (max-width: 360px) { .nav a { font-size: .78rem; padding: 6px 4px; } .site-header { padding-left: 10px; padding-right: 10px; } }
