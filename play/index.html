@@ -495,7 +495,7 @@
     const multi = msg.qtype === "multi";
     document.getElementById("qText").textContent = msg.text || "";
     document.getElementById("qHint").textContent =
-      multi ? "Pick ALL the right answers, then Lock In" : "";
+      multi ? "Pick ALL the right answers, then Lock In. Each right pick earns points, but each wrong pick cancels one." : "";
 
     const box = document.getElementById("answers");
     box.innerHTML = "";
@@ -532,8 +532,12 @@
     const right = lockedIn &&
       picks.length === correct.length && correct.every(c => picks.includes(c));
     const r = document.getElementById("resultText");
+    // "Pick all" questions give partial credit: right picks minus wrong picks
+    const net = picks.filter(p => correct.includes(p)).length - picks.filter(p => !correct.includes(p)).length;
     if (right) {
       r.className = "result-right"; r.textContent = "Correct!";
+    } else if (lockedIn && correct.length > 1 && net > 0) {
+      r.className = "result-right"; r.textContent = "Partly right!";
     } else {
       r.className = "result-wrong"; r.textContent = lockedIn ? "Wrong!" : "Too slow!";
     }
