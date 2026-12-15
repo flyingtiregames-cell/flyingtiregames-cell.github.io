@@ -1289,6 +1289,13 @@
     const freezeMs = (msg.freeze || 1.5) * 1000;
     const startedAt = Date.now();
     let drink = 0, step = 0, wrongs = 0, frozen = false, finished = false;
+    // How many of each ingredient the current drink still needs (any order)
+    let need = {};
+    const fillNeed = () => {
+      need = {};
+      if (drink < drinks.length) drinks[drink].steps.forEach(id => { need[id] = (need[id] || 0) + 1; });
+    };
+    fillNeed();
 
     const title = document.getElementById("barTitle");
     const glass = document.getElementById("barGlass");
@@ -1315,7 +1322,8 @@
       b.innerHTML = (ing.color ? '<span class="dot" style="background:' + ing.color + '"></span>' : '<span class="emo">' + ing.emoji + '</span>') + ing.name;
       b.onclick = () => {
         if (frozen || finished || drink >= drinks.length) return;
-        if (ing.id === drinks[drink].steps[step]) {
+        if ((need[ing.id] || 0) > 0) {
+          need[ing.id]--;
           if (ing.color) {
             const layer = document.createElement("div");
             layer.style.background = ing.color;
@@ -1326,6 +1334,7 @@
           step++;
           if (step === drinks[drink].steps.length) {
             drink++; step = 0;
+            fillNeed();
             send({ type: "bar", done: drink, wrongs: wrongs });
             if (navigator.vibrate) navigator.vibrate(40);
             setTimeout(() => { if (!finished) resetGlass(); }, 350);
