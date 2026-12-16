@@ -154,6 +154,8 @@
              box-shadow: 0 2px 6px rgba(0,0,0,0.4); background-repeat: no-repeat; }
   .pzPiece.dragging { position: fixed; z-index: 50; box-shadow: 0 8px 20px rgba(0,0,0,0.6); cursor: grabbing; }
   .pzPiece.placed { box-shadow: none; border-radius: 4px; }
+  img.ico { height: 1.4em; width: 1.4em; object-fit: contain; vertical-align: middle; margin: 0 3px; }
+  img.icoBig { height: 90px; width: 90px; object-fit: contain; display: block; margin: 8px auto; }
   .flashPad { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; max-width: 340px; margin: 0 auto; }
   .flashPad button { background: none; padding: 0; border-radius: 50%; transition: transform 0.08s; }
   .flashPad button img { width: 100%; display: block; }
@@ -211,7 +213,7 @@
 </div>
 
 <div id="amScreen" class="screen">
-  <div class="msg">⚛️ You won <b>Anti-Matter</b>!<br><small>Pick a player. The next time they try to use a token, it's cancelled. Nobody will know until the end.</small></div>
+  <div class="msg"><img class="ico" src="/play/icons/icon_antimatter.png" alt="⚛️"> You won <b>Anti-Matter</b>!<br><small>Pick a player. The next time they try to use a token, it's cancelled. Nobody will know until the end.</small></div>
   <div class="seconds" id="amSeconds"></div>
   <div class="amList" id="amList"></div>
 </div>
@@ -240,7 +242,7 @@
 <div id="charScreen" class="screen">
   <div class="msg" id="charTitle">Pick your character!</div>
   <div class="chars" id="charGrid"></div>
-  <div class="hint">Waiting for the 👑 Top Titaner to start the game…</div>
+  <div class="hint">Waiting for the <img class="ico" src="/play/icons/icon_crown.png" alt="👑"> Top Titaner to start the game…</div>
 </div>
 
 <div id="onTimeScreen" class="screen">
@@ -268,7 +270,7 @@
 </div>
 
 <div id="redPenScreen" class="screen">
-  <div class="msg" id="rpTitle">📝 Herb's SATs: tap the mistake!</div>
+  <div class="msg" id="rpTitle"><img class="ico" src="/play/icons/icon_pencil.png" alt="📝"> Herb's SATs: tap the mistake!</div>
   <div class="seconds" id="rpSeconds"></div>
   <div class="rpProgress" id="rpProgress"></div>
   <div class="rpSentence" id="rpSentence"></div>
@@ -281,11 +283,11 @@
   <div class="barGlassWrap"><div class="barToppings" id="barToppings"></div><div class="barGlass" id="barGlass"></div></div>
   <div class="hint" id="barFrozen"></div>
   <div class="barPad" id="barPad"></div>
-  <button id="barServe" style="display:none">🍹 Serve!</button>
+  <button id="barServe" style="display:none"><img class="ico" src="/play/icons/icon_drink.png" alt="🍹"> Serve!</button>
 </div>
 
 <div id="fastballScreen" class="screen">
-  <div class="msg" id="fbTitle">⚾ You're up!</div>
+  <div class="msg" id="fbTitle"><img class="ico" src="/play/icons/icon_baseball.png" alt="⚾"> You're up!</div>
   <div class="fbStrikes" id="fbStrikes"></div>
   <div class="fbZone"><div class="fbTarget"></div><div class="fbBall" id="fbBall">⚾</div></div>
   <div class="hint" id="fbHint">Swing when the ball hits the circle!</div>
@@ -300,7 +302,7 @@
 </div>
 
 <div id="oddScreen" class="screen">
-  <div class="msg" id="oddTitle">👽 Find the odd alien!</div>
+  <div class="msg" id="oddTitle"><img class="ico" src="/play/icons/aliens_guess.png" alt="👽"> Find the odd alien!</div>
   <div class="seconds" id="oddSeconds"></div>
   <div class="hint" id="oddHint">Tap its number. A wrong tap locks you out until the next one.</div>
   <div class="oddPad" id="oddPad"></div>
@@ -322,7 +324,7 @@
 </div>
 
 <div id="linguistScreen" class="screen">
-  <div class="msg">👽 Decode the message on the big screen!</div>
+  <div class="msg"><img class="ico" src="/play/icons/aliens_guess.png" alt="👽"> Decode the message on the big screen!</div>
   <div class="seconds" id="linguistSeconds"></div>
   <input id="linguistGuess" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Type the message">
   <div class="hint" id="linguistHint">Spaces and capitals don't matter. Fastest right answer wins!</div>
@@ -373,7 +375,7 @@
 </div>
 
 <div id="tokenScreen" class="screen">
-  <div class="token">✨ You earned a secret token! ✨</div>
+  <img class="icoBig" src="/play/icons/icon_star.png" alt="✨"><div class="token">You earned a secret token!</div>
   <div class="msg" id="tokenCount"></div>
   <div class="hint">Keep it quiet. Use it in the final round.</div>
 </div>
@@ -385,7 +387,7 @@
 </div>
 
 <div id="vipBar">
-  <div class="vipLabel">👑 You're the Top Titaner</div>
+  <div class="vipLabel"><img class="ico" src="/play/icons/icon_crown.png" alt="👑"> You're the Top Titaner</div>
   <div class="vipButtons" id="vipButtons"></div>
 </div>
 
@@ -458,7 +460,7 @@
     lockedIn = true;
     // "choice" is kept for the old host test screen
     send({ type: "answer", qid: currentQid, picks: picks, choice: picks[0], wager: wagering });
-    const note = wagering ? "Locked in with a 🪙 token!" : "Locked in!";
+    const note = wagering ? 'Locked in with a <img class="ico" src="/play/icons/icon_token.png" alt="🪙"> token!' : "Locked in!";
     setTimeout(() => waitScreen(note + "<br>Waiting for everyone else."), 300);
   }
 
@@ -477,16 +479,16 @@
     const myTokens = msg.tokens || 0;
     if (msg.final && myTokens > 0) {
       const label = () => wagering
-        ? "🪙 Token ON: this question is worth double"
-        : "🪙 Use a token to double this question (" + myTokens + " left)";
-      wagerBtn.textContent = label();
+        ? '<img class="ico" src="/play/icons/icon_token.png" alt="🪙"> Token ON: this question is worth double'
+        : '<img class="ico" src="/play/icons/icon_token.png" alt="🪙"> Use a token to double this question (' + myTokens + " left)";
+      wagerBtn.innerHTML = label();
       wagerBtn.classList.remove("on");
       wagerBtn.style.display = "block";
       wagerBtn.onclick = () => {
         if (lockedIn) return;
         wagering = !wagering;
         wagerBtn.classList.toggle("on", wagering);
-        wagerBtn.textContent = label();
+        wagerBtn.innerHTML = label();
       };
     } else {
       wagerBtn.style.display = "none";
@@ -814,7 +816,7 @@
         done = true;
         stopAntiMatterTimer();
         send({ type: "antimatter", target: p.pid });
-        waitScreen("⚛️ Anti-Matter sent to <b>" + p.name + "</b>.<br>Shh. It's a secret.");
+        waitScreen('<img class="ico" src="/play/icons/icon_antimatter.png" alt="⚛️"> Anti-Matter sent to <b>' + p.name + "</b>.<br>Shh. It's a secret.");
       };
       list.appendChild(b);
     });
@@ -1006,7 +1008,7 @@
         note.textContent = "";
         animate(result.path, 0, () => {
           stopOnTimeTimer();
-          waitScreen("🚉 Arrived in " + (ms / 1000).toFixed(2) + " seconds!<br>Watch the big screen.");
+          waitScreen('<img class="icoBig" src="/play/icons/icon_train.png" alt="🚉">Arrived in ' + "" + (ms / 1000).toFixed(2) + " seconds!<br>Watch the big screen.");
         });
       } else {
         send({ type: "ontime", crash: true });
@@ -1233,7 +1235,7 @@
                 const ms = Date.now() - startedAt;
                 stopRedPenTimer();
                 send({ type: "redpen", done: done, wrongs: wrongs, ms: ms });
-                waitScreen("📝 All fixed! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
+                waitScreen('<img class="icoBig" src="/play/icons/icon_pencil.png" alt="📝">All fixed! ' + "" + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
               } else {
                 send({ type: "redpen", done: done, wrongs: wrongs });
                 showSentence();
@@ -1363,7 +1365,7 @@
       const ms = Date.now() - startedAt;
       stopBarTimer();
       send({ type: "bar", served: true, ms: ms, wrongs: wrongs, done: drinks.length });
-      waitScreen("🍹 Order up! " + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
+      waitScreen('<img class="icoBig" src="/play/icons/icon_drink.png" alt="🍹">Order up! ' + "" + (ms / 1000).toFixed(2) + " seconds<br>Watch the big screen.");
     };
 
     const seconds = msg.seconds || 45;
@@ -1401,7 +1403,7 @@
     const max = msg.max || 3;
     document.getElementById("fbStrikes").textContent =
       "Strikes: " + "🔴".repeat(msg.strikes || 0) + "⚪".repeat(max - (msg.strikes || 0));
-    document.getElementById("fbTitle").textContent = "⚾ You're up!";
+    document.getElementById("fbTitle").innerHTML = '<img class="ico" src="/play/icons/icon_baseball.png" alt="⚾"> You\'re up!';
     ball.style.display = "none";
     ball.style.left = "50%";
     hint.textContent = "Pitcher is winding up…";
@@ -1507,7 +1509,7 @@
     document.getElementById("thrustBtn").disabled = true;
     if (msg.crashed) {
       if (navigator.vibrate) navigator.vibrate([100, 50, 300]);
-      waitScreen("💥 You crashed at " + msg.speed + " m/s!<br>Watch the big screen.");
+      waitScreen('<img class="icoBig" src="/play/icons/icon_crash.png" alt="💥">You crashed at ' + "" + msg.speed + " m/s!<br>Watch the big screen.");
     } else {
       waitScreen("🛬 Touchdown!<br>" + msg.score + " points (⚡" + msg.speed + " speed + 🪶" + msg.soft + " soft)<br>Watch the big screen.");
     }
@@ -1577,10 +1579,10 @@
   function oddResult(msg) {
     const hint = document.getElementById("oddHint");
     if (msg.ok) {
-      hint.textContent = "✅ Got it! " + msg.score + " of " + oddGoal;
+      hint.innerHTML = '<img class="ico" src="/play/icons/icon_check.png" alt="✅"> Got it! ' + msg.score + " of " + oddGoal;
       if (navigator.vibrate) navigator.vibrate(40);
     } else {
-      hint.textContent = "❌ Wrong! Locked until the next one.";
+      hint.innerHTML = '<img class="ico" src="/play/icons/icon_x.png" alt="❌"> Wrong! Locked until the next one.';
       if (navigator.vibrate) navigator.vibrate(200);
     }
   }
@@ -1713,7 +1715,7 @@
                 if (current >= aliens.length) {
                   puzzleOver = true;
                   stopPuzzleTimer();
-                  waitScreen("🧩 You finished all " + aliens.length + "!<br>Watch the big screen.");
+                  waitScreen('<img class="icoBig" src="/play/icons/icon_puzzle.png" alt="🧩">You finished all ' + "" + aliens.length + "!<br>Watch the big screen.");
                 } else {
                   setTimeout(loadAlien, 400);
                 }
@@ -1900,7 +1902,7 @@
       linguistDone = true;
       stopLinguistTimer();
       input.blur();
-      waitScreen("✅ You cracked it!<br>Watch the big screen.");
+      waitScreen('<img class="icoBig" src="/play/icons/icon_check.png" alt="✅">You cracked it!<br>Watch the big screen.');
       return;
     }
     input.className = "wrong";
@@ -2277,8 +2279,8 @@
       if (msg.type === "reveal") showReveal(msg);
       if (msg.type === "score") {
         // Sent privately to this phone after a reveal
-        document.getElementById("pointsText").textContent = msg.hidden
-          ? "Scores are secret until the end 🤫"
+        document.getElementById("pointsText").innerHTML = msg.hidden
+          ? 'Scores are secret until the end <img class="ico" src="/play/icons/icon_secret.png" alt="🤫">'
           : (msg.points > 0 ? "+" + msg.points + " points · " : "") + "Total: " + msg.total;
       }
     };
