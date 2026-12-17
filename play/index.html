@@ -142,6 +142,17 @@
                -webkit-user-select: none; -webkit-touch-callout: none; box-shadow: 0 8px 0 #9c3a06; }
   .thrustBtn.on { transform: translateY(6px); box-shadow: 0 2px 0 #9c3a06; background: radial-gradient(circle at 50% 35%, #ffe066, #ff7b00); }
   .thrustBtn:disabled { opacity: 0.4; }
+  .slapScore { font-size: 40px; font-weight: 800; text-align: center; transition: transform 0.1s; }
+  .slapScore.up { color: #5fe08a; transform: scale(1.2); }
+  .slapScore.down { color: #ff7a7a; transform: scale(0.9); }
+  .slapGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 360px; margin: 10px auto; touch-action: manipulation; }
+  .slapCell { position: relative; aspect-ratio: 1; border-radius: 18px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  .slapCell img.pop { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; animation: slapIn 0.12s ease-out; }
+  .slapCell img.pow { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: slapPow 0.35s ease-out forwards; pointer-events: none; }
+  .slapCell.wrong { animation: slapWrong 0.3s; background: rgba(255,80,80,0.45); }
+  @keyframes slapIn { from { transform: translateY(40%) scale(0.6); } to { transform: none; } }
+  @keyframes slapPow { 0% { transform: scale(0.4); opacity: 1; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+  @keyframes slapWrong { 0%,100% { transform: none; } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
   .oddPad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 340px; margin: 10px auto; }
   .oddPad button { width: 100%; }
   .oddPad button { font-size: 26px; font-weight: 800; padding: 16px 0; background: #fff; }
@@ -302,6 +313,14 @@
   <button class="thrustBtn" id="thrustBtn">THRUST</button>
 </div>
 
+<div id="slapScreen" class="screen">
+  <div class="msg">Slap Herb!</div>
+  <div class="seconds" id="slapSeconds"></div>
+  <div class="slapScore" id="slapScore">Slaps: 0</div>
+  <div class="hint">Aliens and orbs cost you a point.</div>
+  <div class="slapGrid" id="slapGrid"></div>
+</div>
+
 <div id="oddScreen" class="screen">
   <div class="msg" id="oddTitle"><img class="ico" src="/play/icons/aliens_guess.png" alt="👽"> Find the odd alien!</div>
   <div class="seconds" id="oddSeconds"></div>
@@ -421,6 +440,7 @@
   const myId = pid();
 
   function show(id) {
+    if (id !== "slapScreen" && typeof stopSlapTimer === "function") stopSlapTimer();
     document.querySelectorAll("body > .screen").forEach(s => s.classList.remove("on"));
     document.getElementById(id).classList.add("on");
   }
@@ -1748,6 +1768,110 @@
     show("puzzleScreen");
   }
 
+  // ----- Mini-game: Herb's Gettin' Slapped -----
+  let slapTimers = [];
+  let slapClock = null;
+  const slapSounds = {};          // name -> decoded sound
+  function stopSlapTimer() {
+    slapTimers.forEach(t => clearTimeout(t));
+    slapTimers = [];
+    if (slapClock) { clearInterval(slapClock); slapClock = null; }
+  }
+  function loadSlapSound(name) {
+    if (slapSounds[name] || !audioCtx) return;
+    slapSounds[name] = "loading";
+    fetch("/play/sounds/" + name + ".mp3")
+      .then(r => r.arrayBuffer())
+      .then(b => audioCtx.decodeAudioData(b))
+      .then(buf => { slapSounds[name] = buf; })
+      .catch(() => { delete slapSounds[name]; });
+  }
+  function playSlapSound(name, fallback) {
+    const buf = slapSounds[name];
+    if (audioCtx && buf && buf !== "loading") {
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      src.start();
+    } else {
+      fallback();
+    }
+  }
+
+  function startSlap(msg) {
+    stopTimer(); stopSlapTimer();
+    unlockAudio();
+    loadSlapSound("slap");
+    loadSlapSound("slap_wrong");
+    const grid = document.getElementById("slapGrid");
+    grid.innerHTML = "";
+    const cells = [];
+    for (let i = 0; i < (msg.spots || 9); i++) {
+      const c = document.createElement("div");
+      c.className = "slapCell";
+      grid.appendChild(c);
+      cells.push(c);
+    }
+    const scoreEl = document.getElementById("slapScore");
+    scoreEl.textContent = "Slaps: 0";
+    scoreEl.className = "slapScore";
+
+    // Each pop shows on its own timer, so every phone follows the same schedule.
+    (msg.pops || []).forEach(pop => {
+      slapTimers.push(setTimeout(() => {
+        const cell = cells[pop.spot];
+        if (!cell) return;
+        const img = document.createElement("img");
+        img.className = "pop";
+        img.src = "/play/" + pop.img + ".png";
+        img.alt = "";
+        img.draggable = false;
+        let tapped = false;
+        img.addEventListener("pointerdown", e => {
+          e.preventDefault();
+          if (tapped) return;
+          tapped = true;
+          send({ type: "slap", pop: pop.id });
+          img.remove();
+          if (pop.herb) {
+            playSlapSound("slap", beepGood);
+            const pow = document.createElement("img");
+            pow.className = "pow";
+            pow.src = "/play/herb/slap_pow.png";
+            pow.alt = "";
+            pow.onerror = () => pow.remove();
+            cell.appendChild(pow);
+            setTimeout(() => pow.remove(), 380);
+          } else {
+            playSlapSound("slap_wrong", beepBad);
+            cell.classList.remove("wrong"); void cell.offsetWidth; cell.classList.add("wrong");
+            setTimeout(() => cell.classList.remove("wrong"), 320);
+          }
+        });
+        cell.appendChild(img);
+        slapTimers.push(setTimeout(() => img.remove(), pop.len));
+      }, pop.at));
+    });
+
+    const seconds = msg.seconds || 30;
+    const endAt = Date.now() + seconds * 1000;
+    const label = document.getElementById("slapSeconds");
+    label.textContent = seconds;
+    slapClock = setInterval(() => {
+      const left = Math.max(0, endAt - Date.now());
+      label.textContent = Math.ceil(left / 1000);
+      if (left <= 0) { stopSlapTimer(); waitScreen("Time's up!<br>Watch the big screen."); }
+    }, 200);
+    show("slapScreen");
+  }
+
+  function slapResult(msg) {
+    const scoreEl = document.getElementById("slapScore");
+    scoreEl.textContent = "Slaps: " + msg.score;
+    scoreEl.className = "slapScore " + (msg.ok ? "up" : "down");
+    setTimeout(() => { scoreEl.className = "slapScore"; }, 250);
+  }
+
   // ----- Little sounds (iPhones can't vibrate from a web page, so we beep) -----
   let audioCtx = null;
   function unlockAudio() {
@@ -2248,6 +2372,8 @@
       if (msg.type === "minigame" && msg.game === "puzzle") startPuzzle(msg);
       if (msg.type === "minigame" && msg.game === "lander") startLander(msg);
       if (msg.type === "lander") landerResult(msg);
+      if (msg.type === "minigame" && msg.game === "slap") startSlap(msg);
+      if (msg.type === "slapres") slapResult(msg);
       if (msg.type === "minigame" && msg.game === "oddalien") startOdd(msg);
       if (msg.type === "oddround") oddNewRound(msg);
       if (msg.type === "odd") oddResult(msg);
