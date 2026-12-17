@@ -493,7 +493,7 @@
     isFinalRound = !!msg.final;
 
     document.getElementById("qLabel").textContent = msg.number
-      ? (msg.final ? "Final round · " : "") + "Question " + msg.number + " of 4" : "";
+      ? (msg.lastship ? "Last Ship · " : msg.final ? "Final round · " : "") + "Question " + msg.number + " of " + (msg.of || 4) : "";
 
     // Final round: spend a token to double this question (set it before answering)
     const wagerBtn = document.getElementById("wagerBtn");
@@ -2406,7 +2406,9 @@
       if (msg.type === "reveal") showReveal(msg);
       if (msg.type === "score") {
         // Sent privately to this phone after a reveal
-        document.getElementById("pointsText").innerHTML = msg.hidden
+        document.getElementById("pointsText").innerHTML = msg.climb !== undefined
+          ? (msg.climb ? "🚀 You climbed! " : "No climb this time. ") + "Step " + msg.step + " of " + msg.of
+          : msg.hidden
           ? 'Scores are secret until the end <img class="ico" src="/play/icons/icon_secret.png" alt="🤫">'
           : (msg.points > 0 ? "+" + msg.points + " points · " : "") + "Total: " + msg.total;
       }
