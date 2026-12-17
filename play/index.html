@@ -160,6 +160,7 @@
   .flashPad button { background: none; padding: 0; border-radius: 50%; transition: transform 0.08s; }
   .flashPad button img { width: 100%; display: block; }
   .flashPad button:active { transform: scale(0.9); }
+  .flashPad button:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
   .flashPad.frozen button { opacity: 0.3; filter: grayscale(1); }
   .flashScore { font-size: 34px; font-weight: 800; text-align: center; }
   .flashScore.hit { color: #5fe08a; }
