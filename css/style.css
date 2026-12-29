@@ -203,3 +203,28 @@ figcaption { font-size: .92rem; color: var(--muted); margin-top: 10px; }
   .nav a { font-size: .85rem; padding: 7px 6px; }
 }
 @media (max-width: 360px) { .nav a { font-size: .78rem; padding: 6px 4px; } .site-header { padding-left: 10px; padding-right: 10px; } }
+
+/* Orb Heist */
+.product-img.cover { aspect-ratio: 3 / 4; }
+.soon-label { display: inline-block; margin: 0 0 8px; padding: 3px 12px; border-radius: 999px; background: #f7d774; color: var(--ink); font-weight: 800; font-size: .85rem; letter-spacing: .02em; }
+.oh h1 { font-size: clamp(2rem, 7vw, 3.4rem); margin-top: 8px; }
+.oh-kicker { margin: 0 0 4px; font-size: 1.15rem; }
+.oh-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+.oh-jump a { padding: 8px 12px; border-radius: 10px; background: var(--panel); color: var(--text); text-decoration: none; font-weight: 700; font-size: .95rem; }
+.oh-jump a:hover { outline: 2px solid var(--sky); }
+.oh h2 { margin-top: 36px; }
+.oh ol, .oh ul { padding-left: 1.3em; }
+.oh li { margin: 6px 0; }
+.oh-ic { display: inline-block; width: 28px; height: 28px; vertical-align: middle; margin-right: 6px; border-radius: 50%; }
+.oh-chart td { white-space: nowrap; }
+.oh-chart td:last-child { white-space: normal; }
+.oh .oh-runs { list-style: none; padding: 0; }
+.oh-run { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; background: var(--panel); border-radius: 12px; padding: 10px 12px; color: var(--text); }
+.oh-step { white-space: nowrap; }
+.oh-arrow { color: var(--muted); }
+.oh .oh-special { list-style: none; padding: 0; }
+.oh-special li { display: flex; gap: 10px; align-items: flex-start; }
+.oh-special .oh-ic { width: 40px; height: 40px; flex: none; margin: 0; }
+.oh-top { margin-top: 28px; }
+.oh .oh-gallery { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(130px, 45%), 1fr)); }
+.oh-gallery img { border-radius: 10px; width: 100%; }
